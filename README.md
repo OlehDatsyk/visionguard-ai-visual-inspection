@@ -1,5 +1,9 @@
 # VisionGuard AI: Intelligent Visual Inspection Platform
 
+> **Live demo:** [visionguard-ai-tlge.onrender.com](https://visionguard-ai-tlge.onrender.com) · **Repository:** [OlehDatsyk/visionguard-ai-visual-inspection](https://github.com/OlehDatsyk/visionguard-ai-visual-inspection)
+>
+> Hosted on Render's free plan, so the first visit after a quiet spell can take up to a minute while the service wakes up.
+
 VisionGuard AI helps people examine images and find what deserves a closer look. Upload photos of a product, surface, building or machine. It detects everyday objects with a neural network, flags visually unusual regions with transparent image-processing methods, compares before-and-after images, and turns the results into a PDF report that records human review decisions.
 
 > **It assists inspectors; it does not replace them.** VisionGuard AI is not certified for safety-critical, medical, structural or regulatory inspections. Its defect findings are unverified until a person reviews them, and finding nothing does not prove that nothing is wrong.
