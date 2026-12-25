@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: visionguard
+          POSTGRES_PASSWORD: visionguard
+          POSTGRES_DB: visionguard_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U visionguard"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"  # matches the Dockerfile
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      # Without the weights the three real-model tests are skipped.
+      - name: Cache YOLOX weights
+        uses: actions/cache@v4
+        with:
+          path: backend/model_weights
+          key: yolox-${{ hashFiles('backend/scripts/download_models.py') }}
+      - name: Download YOLOX weights (SHA-256 checked)
+        run: python scripts/download_models.py
+      - name: Tests (SQLite)
+        run: python -m pytest -rs
+      - name: Tests (PostgreSQL)
+        env:
+          TEST_DATABASE_URL: postgresql://visionguard:visionguard@localhost:5432/visionguard_test
+        run: python -m pytest -rs
+      # CVE-2026-137940 (Pillow) has no fixed release yet; drop the ignore
+      # once one exists.
+      - name: Audit dependencies for known vulnerabilities
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22  # matches the Dockerfile
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build (same-origin API, as in the Dockerfile)
+        env:
+          VITE_API_BASE_URL: /
+        run: npm run build
+      - run: npm audit --audit-level=moderate
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the single-service image
+        run: docker build -t visionguard:ci .

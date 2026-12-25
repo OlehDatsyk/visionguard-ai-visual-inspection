@@ -53,6 +53,15 @@ APP_URL=http://127.0.0.1:5173 E2E_OUTPUT=e2e/output E2E_SHOTS=e2e/output/shots n
 
 Use `E2E_BROWSER=chrome` for Chrome. Without `E2E_SHOTS`, the test overwrites `docs/screenshots`.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request:
+
+- the backend suite on SQLite and on a PostgreSQL 16 service, with the real YOLOX weights downloaded, so the model tests run instead of being skipped
+- `pip-audit` on the runtime requirements
+- the frontend type check, tests, production build and `npm audit`
+- a build of the single-service Docker image
+
 ## Results
 
 | Suite | Result |
